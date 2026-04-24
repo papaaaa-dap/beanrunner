@@ -10,7 +10,12 @@
             background-color: #000; display: flex;
             justify-content: center; align-items: center; overflow: hidden;
         }
-        canvas { display: block; box-shadow: 0 0 30px rgba(255, 255, 255, 0.1); border: 2px solid #333; }
+        canvas { display: block; 
+         box-shadow: 0 0 30px rgba(255, 255, 255, 0.1); 
+         border: 2px solid #333; 
+         max-width: 100vw;
+         max-height: 100vh;
+         object-fit: contain; }
     </style>
 </head>
 <body>
@@ -26,21 +31,19 @@
         });
 
         loadBean(); 
-
-        // LOAD SOUND DARI FOLDER "sound"
         loadSound("jump-sfx", "sound/loncat.mp3");
         loadSound("death-sfx", "sound/nabrak.mp3");
         loadSound("level-up", "sound/naik lvl.mp3");
-        loadSound("bgm", "sound/lagu inidia.mp3"); // Lagu penutup
+        loadSound("bgm", "sound/lagu inidia.mp3");
 
         let highScore = localStorage.getItem("highScoreBean") || 0;
-        let laguPenutup = null; // Variabel buat nyimpen lagunya nanti
+        let laguPenutup = null; 
         
         const pesanKalah = [
-            "WKWKWK JARI LU KERITING YA?!",
+            "CUPU LU ANJG?!",
             "MATA MANA MATA?! NABRAK TUH!",
-            "KEPALA CAPEK LONCAT MULU!",
-            "BELI MOUSE MAHAL TAPI NOOB!",
+            "BABI CAPEK LONCAT MULU!",
+            "KALO CUPU GAUSAH MAIN!",
             "PENSIUN AJA DAH, CUPU BANGET!"
         ];
 
@@ -49,20 +52,18 @@
             [60, 20, 60], [20, 60, 40], [100, 20, 20]
         ];
 
-        // ================= SCENE START =================
         scene("start", () => {
             add([text(" BEAN RUNNER", { size: 50 }), pos(width() / 2, height() / 3), anchor("center"), color(255, 200, 0)]);
             add([text("KLIK ATAU SPASI\nBUAT MULAI!", { size: 24, align: "center" }), pos(width() / 2, height() / 2), anchor("center")]);
 
             function startGame() {
-                go("game"); // Langsung mulai aja tanpa lagu
+                go("game"); 
             }
 
             onKeyPress("space", startGame);
             onClick(startGame);
         });
 
-        // ================= SCENE UTAMA =================
         scene("game", () => {
             let score = 0;
             let speed = 400;
@@ -131,7 +132,6 @@
             });
         });
 
-        // ================= SCENE KALAH =================
         scene("lose", (finalScore) => {
             setBackground(50, 0, 0);
             
@@ -146,7 +146,6 @@
             add([text(`SCORE: ${finalScore}\nBEST: ${highScore}`, { size: 30 }), pos(width() / 2, 380), anchor("center")]);
             add([text("Pencet SPASI / TAP buat ulang", { size: 18 }), pos(width() / 2, height() - 80), anchor("center"), opacity(0.6)]);
 
-            // Fungsi buat ngulang game + MATIIN LAGU
             function restartGame() {
                 if (laguPenutup) {
                     laguPenutup.paused= true; // Lagunya dimatiin pas mulai main lagi
