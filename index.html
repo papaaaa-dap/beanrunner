@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bean Runner</title>
+    <style>
+        body, html {
+            margin: 0; padding: 0; width: 100%; height: 100%;
+            background-color: #000; display: flex;
+            justify-content: center; align-items: center; overflow: hidden;
+        }
+        canvas { display: block; box-shadow: 0 0 30px rgba(255, 255, 255, 0.1); border: 2px solid #333; }
+    </style>
+</head>
+<body>
+
+    <script src="https://unpkg.com/kaboom@3000.0.1/dist/kaboom.js"></script>
+    
+    <script>
+        kaboom({
+            width: 480,
+            height: 640,
+            letterbox: true, 
+            background: [30, 30, 30] 
+        });
+
+        loadBean(); 
+
+        // LOAD SOUND DARI FOLDER "sound"
+        loadSound("jump-sfx", "sound/loncat.mp3");
+        loadSound("death-sfx", "sound/nabrak.mp3");
+        loadSound("level-up", "sound/naik lvl.mp3");
+        loadSound("bgm", "sound/lagu inidia.mp3"); // Lagu penutup
+
+        let highScore = localStorage.getItem("highScoreBean") || 0;
+        let laguPenutup = null; // Variabel buat nyimpen lagunya nanti
+        
+        const pesanKalah = [
+            "WKWKWK JARI LU KERITING YA?!",
+            "MATA MANA MATA?! NABRAK TUH!",
+            "KEPALA CAPEK LONCAT MULU!",
+            "BELI MOUSE MAHAL TAPI NOOB!",
+            "PENSIUN AJA DAH, CUPU BANGET!"
+        ];
+
+        const bgColors = [
+            [30, 30, 30], [20, 40, 80], [80, 40, 20], 
+            [60, 20, 60], [20, 60, 40], [100, 20, 20]
+        ];
+
+        // ================= SCENE START =================
+        scene("start", () => {
+            add([text(" BEAN RUNNER", { size: 50 }), pos(width() / 2, height() / 3), anchor("center"), color(255, 200, 0)]);
+            add([text("KLIK ATAU SPASI\nBUAT MULAI!", { size: 24, align: "center" }), pos(width() / 2, height() / 2), anchor("center")]);
+
+            function startGame() {
+                go("game"); // Langsung mulai aja tanpa lagu
+            }
+
+            onKeyPress("space", startGame);
+            onClick(startGame);
+        });
+
+        // ================= SCENE UTAMA =================
+        scene("game", () => {
+            let score = 0;
+            let speed = 400;
+            let currentBgIndex = 0;
+            setGravity(2600);
+
+            const floorY = height() / 2 + 50;
+
+            add([rect(width(), 20), pos(0, floorY), area(), body({ isStatic: true }), color(255, 255, 255), opacity(0.5), "ground"]);
+            const player = add([sprite("bean"), pos(80, floorY - 100), area(), body(), "player"]);
+
+            const scoreLabel = add([text("SCORE: 0", { size: 30, font: "monospace" }), pos(24, 24)]);
+            const hiScoreLabel = add([text("BEST: " + highScore, { size: 20, font: "monospace" }), pos(24, 65), color(255, 255, 0)]);
+
+            function jump() {
+                if (player.isGrounded()) {
+                    player.jump(950);
+                    play("jump-sfx", { volume: 0.8 });
+                }
+            }
+            onKeyPress("space", jump);
+            onClick(jump);
+
+            function spawnObstacle() {
+                const types = [
+                    { w: 30, h: 60, col: [255, 50, 50] },   
+                    { w: 60, h: 30, col: [50, 150, 255] },  
+                    { w: 25, h: 90, col: [255, 255, 50] },  
+                ];
+                const type = choose(types);
+
+                add([
+                    rect(type.w, type.h, { radius: 4 }), area(), pos(width(), floorY), anchor("botleft"),
+                    color(type.col[0], type.col[1], type.col[2]), move(LEFT, speed), offscreen({ destroy: true }), "obstacle"
+                ]);
+
+                wait(Math.max(rand(0.7, 1.5) - (speed / 5000), 0.5), spawnObstacle);
+            }
+            wait(1, spawnObstacle);
+
+            loop(0.1, () => {
+                score++;
+                scoreLabel.text = "SCORE: " + score;
+
+                if (score > 0 && score % 100 === 0) {
+                    play("level-up", { volume: 0.8 });
+                    speed += 50; 
+                    currentBgIndex = (currentBgIndex + 1) % bgColors.length;
+                    let c = bgColors[currentBgIndex];
+                    setBackground(c[0], c[1], c[2]);
+
+                    add([text("SPEED UP!", { size: 40 }), pos(width()/2, height()/4), anchor("center"), lifespan(0.5, { fade: 0.5 })]);
+                }
+            });
+
+            player.onCollide("obstacle", () => {
+                play("death-sfx", { volume: 1.0 }); 
+                addKaboom(player.pos);
+                shake(15);
+                
+                if (score > highScore) {
+                    highScore = score;
+                    localStorage.setItem("highScoreBean", highScore);
+                }
+                wait(0.5, () => go("lose", score));
+            });
+        });
+
+        // ================= SCENE KALAH =================
+        scene("lose", (finalScore) => {
+            setBackground(50, 0, 0);
+            
+            // LAGUNYA MULAI NYALA DI SINI!
+            laguPenutup = play("bgm", {
+                loop: true,   // Biar muter terus
+                volume: 0.5   // Volume 50%
+            });
+
+            add([text("MATI LU!", { size: 60 }), pos(width() / 2, 150), anchor("center")]);
+            add([text(choose(pesanKalah), { size: 22, width: 400, align: "center" }), pos(width() / 2, 260), anchor("center"), color(255, 255, 0)]);
+            add([text(`SCORE: ${finalScore}\nBEST: ${highScore}`, { size: 30 }), pos(width() / 2, 380), anchor("center")]);
+            add([text("Pencet SPASI / TAP buat ulang", { size: 18 }), pos(width() / 2, height() - 80), anchor("center"), opacity(0.6)]);
+
+            // Fungsi buat ngulang game + MATIIN LAGU
+            function restartGame() {
+                if (laguPenutup) {
+                    laguPenutup.paused= true; // Lagunya dimatiin pas mulai main lagi
+                }
+                go("game");
+            }
+
+            onKeyPress("space", restartGame);
+            onClick(restartGame);
+        });
+
+        go("start");
+    </script>
+</body>
+</html>
