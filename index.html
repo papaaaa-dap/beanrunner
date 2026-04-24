@@ -10,12 +10,15 @@
             background-color: #000; display: flex;
             justify-content: center; align-items: center; overflow: hidden;
         }
-        canvas { display: block; 
-         box-shadow: 0 0 30px rgba(255, 255, 255, 0.1); 
-         border: 2px solid #333; 
-         max-width: 100vw;
-         max-height: 100vh;
-         object-fit: contain; }
+        /* TAMPILAN RESPONSIVE BIAR PAS DI HP */
+        canvas { 
+            display: block; 
+            box-shadow: 0 0 30px rgba(255, 255, 255, 0.1); 
+            border: 2px solid #333; 
+            max-width: 100vw;
+            max-height: 100vh;
+            object-fit: contain; 
+        }
     </style>
 </head>
 <body>
@@ -31,20 +34,19 @@
         });
 
         loadBean(); 
+
+        // CUMA LOAD SFX (Tanpa Background Music)
         loadSound("jump-sfx", "sound/loncat.mp3");
         loadSound("death-sfx", "sound/nabrak.mp3");
         loadSound("level-up", "sound/naik lvl.mp3");
-        loadSound("bgm", "sound/lagu inidia.mp3");
 
         let highScore = localStorage.getItem("highScoreBean") || 0;
-        let laguPenutup = null; 
         
         const pesanKalah = [
-            "SUSAH YA?!",
-            "KASIAN NABRAK",
-            "SUDAH YA CAPEK LONCAT MULU!",
-            "BAWAHAHAHAAH!",
-            "YAAA GABISA MAIN!"
+            "WKWWKWKWKWK?!",
+            "COBA LAGI",
+            "SEMANGAT!",
+            "LESGOOOO!";
         ];
 
         const bgColors = [
@@ -52,6 +54,7 @@
             [60, 20, 60], [20, 60, 40], [100, 20, 20]
         ];
 
+        // ================= SCENE START =================
         scene("start", () => {
             add([text(" BEAN RUNNER", { size: 50 }), pos(width() / 2, height() / 3), anchor("center"), color(255, 200, 0)]);
             add([text("KLIK ATAU SPASI\nBUAT MULAI!", { size: 24, align: "center" }), pos(width() / 2, height() / 2), anchor("center")]);
@@ -64,6 +67,7 @@
             onClick(startGame);
         });
 
+        // ================= SCENE UTAMA =================
         scene("game", () => {
             let score = 0;
             let speed = 400;
@@ -132,14 +136,9 @@
             });
         });
 
+        // ================= SCENE KALAH =================
         scene("lose", (finalScore) => {
             setBackground(50, 0, 0);
-            
-            // LAGUNYA MULAI NYALA DI SINI!
-            laguPenutup = play("bgm", {
-                loop: true,   // Biar muter terus
-                volume: 0.5   // Volume 50%
-            });
 
             add([text("MATI LU!", { size: 60 }), pos(width() / 2, 150), anchor("center")]);
             add([text(choose(pesanKalah), { size: 22, width: 400, align: "center" }), pos(width() / 2, 260), anchor("center"), color(255, 255, 0)]);
@@ -147,9 +146,6 @@
             add([text("Pencet SPASI / TAP buat ulang", { size: 18 }), pos(width() / 2, height() - 80), anchor("center"), opacity(0.6)]);
 
             function restartGame() {
-                if (laguPenutup) {
-                    laguPenutup.paused= true; // Lagunya dimatiin pas mulai main lagi
-                }
                 go("game");
             }
 
